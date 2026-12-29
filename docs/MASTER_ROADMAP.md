@@ -24,7 +24,7 @@ The PRD **core product** is implemented: auth, challenges, teams, submissions, l
 | Vercel build orchestrator | [`scripts/vercel-build.mjs`](../scripts/vercel-build.mjs) — Postgres schema swap, `prisma generate` + `migrate deploy`, server `tsc`, `vite build` |
 | PostgreSQL schema + migrations + CI parity | `server-test-postgres` job; `binaryTargets = ["native", "rhel-openssl-3.0.x"]` for Vercel runtime |
 | Health endpoint | `GET /api/health` returns `release` + `transactionalEmail`; `npm run check:api -- <url> --strict` is a launch gate |
-| Node 20 alignment | [`.nvmrc`](../.nvmrc), root `engines`; CI uses `node-version-file: .nvmrc` |
+| Node 22 alignment | [`.nvmrc`](../.nvmrc), root `engines`; CI uses `node-version-file: .nvmrc` |
 | Same-origin defaults | `APP_ORIGIN`, optional `APP_ORIGIN_ALLOWLIST`, opt-in `APP_ALLOW_VERCEL_PREVIEW_ORIGINS` for staging |
 | Reminder cron contract | `GET/POST /api/cron/reminder-sweep`, Vercel Cron entry in `vercel.json`; in-process scheduler auto-disabled when `VERCEL=1`; legacy `scripts/curl-reminder-sweep.sh` kept for non-Vercel hosts |
 | Local Postgres DX | `docker-compose.yml` |

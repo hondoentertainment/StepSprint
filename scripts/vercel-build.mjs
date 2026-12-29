@@ -51,7 +51,15 @@ run("Generate Prisma client", "npx prisma generate", serverDir);
 
 const dbUrl = process.env.DATABASE_URL ?? "";
 const canMigrate = dbUrl.length > 0 && !dbUrl.startsWith("file:");
-if (canMigrate) {
+// Previews often share the production database, so an unmerged branch must not
+// change it. Set MIGRATE_ON_PREVIEW=true if previews have a database of their own.
+const isPreview =
+  Boolean(process.env.VERCEL_ENV) &&
+  process.env.VERCEL_ENV !== "production" &&
+  process.env.MIGRATE_ON_PREVIEW !== "true";
+if (isPreview) {
+  console.log("[vercel-build] Preview build: leaving the database as it is.");
+} else if (canMigrate) {
   // Run `prisma migrate deploy` with the NON-pooled URL: pgbouncer transaction
   // mode is incompatible with Prisma Migrate's advisory locks and DDL. After
   // migrations finish we restore the pooled URL so anything else in the build

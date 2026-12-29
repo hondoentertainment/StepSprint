@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   server-test-postgres:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       JWT_SECRET: test-jwt-secret-ci-stepsprint-minimum-32-chars
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/stepsprint?schema=public
@@ -60,7 +60,7 @@ jobs:
         run: npm run test:run
 
   client-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       # Same-origin Vercel: SPA defaults to relative /api at runtime. Set
       # VITE_API_URL only if you intentionally split the API onto a different
@@ -93,7 +93,7 @@ jobs:
 
   e2e:
     needs: [server-test-postgres, client-test]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       JWT_SECRET: test-jwt-secret-ci-stepsprint-minimum-32-chars
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/stepsprint?schema=public
@@ -157,7 +157,7 @@ jobs:
 
   smoke-test:
     needs: [server-test-postgres, client-test]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       JWT_SECRET: test-jwt-secret-ci-stepsprint-minimum-32-chars
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/stepsprint?schema=public
