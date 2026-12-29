@@ -16,6 +16,8 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "html",
   timeout: 60_000,
   use: {
+    // Use an installed Chrome instead of the bundled browser.
+    launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined },
     baseURL: "http://localhost:5173",
     trace: "on-first-retry",
     screenshot: "only-on-failure",

@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## Project
 
-StepSprint is a month-long step-challenge platform with teams, daily step submissions, weekly/monthly leaderboards, and an admin console. Monorepo with a React client, Express API, and Prisma database (SQLite in dev, Postgres planned for prod).
+StepSprint is a month-long step-challenge platform with teams, daily step submissions, weekly/monthly leaderboards, and an admin console. Monorepo with a React client, Express API, and Prisma database (PostgreSQL everywhere).
 
 Note: `package.json` still names the root workspace `schaffer-shufflers` — legacy demo name. User-facing product name is **StepSprint**.
 
@@ -15,16 +15,15 @@ client/             Vite + React 19 + TypeScript frontend (React Router 7)
   public/icons/     PWA icons (192, 512)
   e2e/              Playwright specs (desktop + mobile)
 server/             Express 5 + TypeScript API (JWT auth, Zod validation)
-  prisma/           Canonical Prisma schema (SQLite active;
-                    Postgres variant at schema.postgresql.prisma), migrations
+  prisma/           Prisma schema and migrations (PostgreSQL)
   src/              App code, routes, middleware, logger, sentry, openapi
   src/seed.ts       Seed entry point (wired via server/prisma.config.ts)
-api/                Vercel Function entry (api/[...all].js) — wraps the
+api/                Vercel Function entry (api/index.js) — wraps the
                     compiled Express app at /api/*
 docs/               LAUNCH.md, DEPLOYMENT.md, PRODUCTION.md, design notes
 .github/workflows/  CI (server + client tests + lint + build + smoke + E2E)
 scripts/            vercel-build.mjs (Vercel build orchestrator),
-                    check-api-health.mjs, switch-to-postgres-schema.mjs
+                    check-api-health.mjs, check-vercel-function.mjs
 vercel.json         Single Vercel project (SPA + Function + Cron)
 ```
 
@@ -39,7 +38,6 @@ npm run test:e2e        # Playwright (desktop + Pixel 5 + iPhone 13)
 npm run lint            # client eslint
 npm run build           # client + server build
 npm run check:api       # npm run check:api -- https://your-host [ --strict ]; launch gate validates release + transactionalEmail + CORS when --strict
-npm run postgres:parity # swap Prisma to Postgres files for local parity (see docs/DEPLOYMENT.md)
 ```
 
 Per-workspace:
@@ -56,7 +54,7 @@ cd client && npm run test:e2e:ui  # Playwright UI mode
 
 Required env (see `.env.example`):
 - `JWT_SECRET` — min 16 characters in development; **min 32 in production** (enforced at startup; Vitest uses a longer CI test secret)
-- `DATABASE_URL` — defaults to `file:./dev.db` (SQLite)
+- `DATABASE_URL` — a PostgreSQL URL (see `.env.example`)
 - `APP_ORIGIN` — CORS origin for the client
 - Optional: `SENTRY_DSN`, `VITE_SENTRY_DSN`, `VITE_POSTHOG_KEY`, `LOG_LEVEL`, SMTP vars
 
@@ -78,7 +76,7 @@ Seed users after `db:seed`:
 - `config.ts` — Zod-validated env loader (`JWT_SECRET`, `DATABASE_URL`, `APP_ORIGIN`, email `RESEND_API_KEY`/`SMTP_*`, optional `ALLOW_PRODUCTION_WITHOUT_EMAIL` for non-public prod)
 - `services/` — email (Nodemailer; no real SMTP provider configured)
 - `utils/` — Luxon date helpers, bcrypt, reset tokens
-- `prisma.ts` — Prisma client via `@prisma/adapter-better-sqlite3`, reads `DATABASE_URL`
+- `prisma.ts` — Prisma client via `@prisma/adapter-pg`, reads `DATABASE_URL`
 - Input validation: Zod schemas on every mutating route
 - Errors: custom `ApiError` class; central handler converts to JSON
 
@@ -101,8 +99,8 @@ Seed users after `db:seed`:
 Team assignment supports random and snake-draft at challenge creation.
 
 ### CI / Deploy
-- `.github/workflows/ci.yml` — server tests (SQLite + Postgres parity), client lint/test/build, smoke health check, Playwright E2E (desktop Chrome) on PR and push to `master`.
-- **Single Vercel deploy** (SPA + API Function + hourly Vercel Cron). The build runs `scripts/vercel-build.mjs`: swap to Postgres schema → `prisma generate` + `migrate deploy` → `tsc` (server) → `vite build` (client). Postgres comes from the **Vercel Marketplace Neon** integration; the build script aliases `POSTGRES_PRISMA_URL` / `POSTGRES_URL_NON_POOLING` to `DATABASE_URL` / `DIRECT_URL`.
+- `.github/workflows/ci.yml` — server tests (Postgres; migrations must match the schema), client lint/test/build, smoke health check, Playwright E2E (desktop Chrome) on PR and push to `master`.
+- **Single Vercel deploy** (SPA + API Function + hourly Vercel Cron). The build runs `scripts/vercel-build.mjs`: `prisma generate` + `migrate deploy` → `tsc` (server) → `vite build` (client). Postgres comes from the **Vercel Marketplace Neon** integration; the build script aliases `POSTGRES_PRISMA_URL` / `POSTGRES_URL_NON_POOLING` to `DATABASE_URL` / `DIRECT_URL`.
 
 ## Conventions
 
@@ -135,7 +133,7 @@ Team assignment supports random and snake-draft at challenge creation.
 
 - Run the relevant workspace's tests (`npm run test:run`) before declaring done; run Playwright when touching auth, submissions, leaderboards, or admin flows.
 - Lint the client (`cd client && npm run lint`) after UI changes.
-- If you change the Prisma schema, generate a migration (`db:migrate`) and update `seed.ts` if the shape of seed data changes. Keep `server/prisma/schema.prisma` and `server/prisma/schema.postgresql.prisma` in sync until one is removed.
+- If you change the Prisma schema, generate a migration (`db:migrate`) and update `seed.ts` if the shape of seed data changes.
 - If you add public routes, register their Zod schemas with the OpenAPI registry in `server/src/openapi.ts`.
 - If you log, use the pino `logger` — do not reintroduce `console.log` in production code paths.
 - Don't rename the root package from `schaffer-shufflers` as part of unrelated work — it appears in lockfiles and would create noisy diffs; do it as its own change.

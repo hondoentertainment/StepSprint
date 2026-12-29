@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import request from "supertest";
 import app from "../app";
 import { prisma } from "../prisma";
+import { hashPassword } from "../utils/password";
 import {
   generateResetToken,
   hashResetToken,
@@ -271,6 +272,28 @@ describe("Auth routes", () => {
         .get("/api/auth/me")
         .set("Cookie", cookie)
         .expect(401);
+    });
+  });
+
+  describe("DELETE /api/auth/me", () => {
+    it("removes a person who has steps and a team place", async () => {
+      const email = `leaving-${Date.now()}@example.com`;
+      const user = await prisma.user.create({
+        data: { email, passwordHash: await hashPassword("password123"), emailVerified: true },
+      });
+      const challenge = await prisma.challenge.findFirstOrThrow();
+      await prisma.teamMember.create({ data: { userId: user.id, challengeId: challenge.id } });
+      await prisma.stepSubmission.create({
+        data: { userId: user.id, challengeId: challenge.id, date: challenge.startDate, steps: 100 },
+      });
+
+      const login = await request(app).post("/api/auth/login").send({ email, password: "password123" }).expect(200);
+      await request(app)
+        .delete("/api/auth/me")
+        .set("Cookie", login.headers["set-cookie"] as unknown as string[])
+        .send({ password: "password123" })
+        .expect(200);
+      expect(await prisma.user.findUnique({ where: { id: user.id } })).toBeNull();
     });
   });
 });

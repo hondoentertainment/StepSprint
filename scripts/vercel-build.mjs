@@ -12,12 +12,11 @@
 //          pooled URL (POSTGRES_PRISMA_URL).
 //      We swap DATABASE_URL between the two for the migrate step here, then
 //      restore it; Vercel's auto-injected env vars handle the runtime side.
-//   2. Swap server/prisma to the PostgreSQL schema + migrations_postgres.
-//   3. cd server && prisma generate.
-//   4. cd server && prisma migrate deploy   (skipped if DATABASE_URL is unset
+//   2. cd server && prisma generate.
+//   3. cd server && prisma migrate deploy   (skipped if DATABASE_URL is unset
 //      or points at SQLite — first-deploy convenience before the DB is wired).
-//   5. cd server && tsc → server/dist/* (the file api/[...all].js requires).
-//   6. cd client && vite build (PWA + assets).
+//   4. cd server && tsc → server/dist/* (the file api/index.js requires).
+//   5. cd client && vite build (PWA + assets).
 //
 // Run: `node scripts/vercel-build.mjs` (configured as `buildCommand` in vercel.json).
 
@@ -47,12 +46,6 @@ function run(label, command, cwd) {
   console.log(`  $ ${command}   (cwd=${cwd})`);
   execSync(command, { cwd, stdio: "inherit", shell: true });
 }
-
-run(
-  "Swap to PostgreSQL Prisma schema + migrations",
-  "node scripts/switch-to-postgres-schema.mjs",
-  repoRoot
-);
 
 run("Generate Prisma client", "npx prisma generate", serverDir);
 

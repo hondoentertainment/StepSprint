@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { config } from "../config";
+import { logger } from "../logger";
 
 export function requestLogger(req: Request, res: Response, next: NextFunction): void {
   if (!config.logHttp) {
@@ -11,8 +12,9 @@ export function requestLogger(req: Request, res: Response, next: NextFunction): 
   res.on("finish", () => {
     if (req.originalUrl.startsWith("/api/health")) return;
     const ms = Date.now() - started;
-    // eslint-disable-next-line no-console
-    console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${ms}ms`);
+    // The path only: query strings can hold invite and sign-in tokens.
+    const path = req.originalUrl.split("?")[0];
+    logger.info({ method: req.method, path, status: res.statusCode, ms }, "request");
   });
   next();
 }

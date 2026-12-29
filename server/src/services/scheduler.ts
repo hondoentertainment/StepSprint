@@ -25,7 +25,7 @@ type ActionableChallenge = {
  */
 export async function hourlyReminderSweep(): Promise<void> {
   const prefs = await prisma.notificationPreference.findMany({
-    where: { dailyReminder: true },
+    where: { OR: [{ dailyReminder: true }, { streakAtRiskReminder: true }] },
     include: {
       user: {
         include: {
@@ -92,6 +92,8 @@ export async function hourlyReminderSweep(): Promise<void> {
         select: { id: true },
       });
 
+      // People who chose only the streak reminder hear from us only when one is at stake.
+      if (!pref.dailyReminder && !submittedYesterday) continue;
       actionable.push({ name: ch.name, streakRisk: Boolean(submittedYesterday) });
     }
 

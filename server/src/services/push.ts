@@ -31,8 +31,9 @@ export function initPush(): void {
   logger.info({ vapidConfigured: true }, "Web push enabled");
 }
 
-/** True once `initPush()` has run and all VAPID env vars were set. */
+/** True when all VAPID env vars are set. Serverless entry points never call `initPush()`. */
 export function isPushEnabled(): boolean {
+  initPush();
   return enabled;
 }
 
@@ -46,7 +47,7 @@ export async function sendPush(
   subscription: PushSubscription,
   payload: unknown
 ): Promise<SendResult | null> {
-  if (!enabled) return null;
+  if (!isPushEnabled()) return null;
   const body = typeof payload === "string" ? payload : JSON.stringify(payload);
   return webpush.sendNotification(subscription, body);
 }

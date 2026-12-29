@@ -13,7 +13,8 @@
     "db:seed": "prisma db seed",
     "test": "vitest",
     "test:run": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "db:deploy": "prisma migrate deploy"
   },
   "keywords": [],
   "author": "",
@@ -30,6 +31,7 @@
     "dotenv": "^17.2.4",
     "express": "^5.2.1",
     "express-rate-limit": "^8.2.1",
+    "helmet": "^8.3.1",
     "jsonwebtoken": "^9.0.3",
     "luxon": "^3.7.2",
     "node-cron": "^3.0.3",

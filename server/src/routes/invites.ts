@@ -3,6 +3,9 @@ import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { prisma } from "../prisma";
 import { config } from "../config";
+import { sessionCookieOptions } from "../cookies";
+import { logger } from "../logger";
+import { normalizeEmail } from "../utils/email";
 import { sendEmail } from "../services/email";
 import { authRequired, roleRequired, AuthenticatedRequest } from "../middleware/auth";
 import { Role } from "@prisma/client";
@@ -28,11 +31,12 @@ router.post("/", authRequired, roleRequired(Role.ADMIN), async (req: Authenticat
     return;
   }
 
+  const email = normalizeEmail(parsed.data.email);
   const token = jwt.sign(
     {
       type: "invite",
       challengeId: parsed.data.challengeId,
-      email: parsed.data.email,
+      email,
     },
     config.jwtSecret,
     { expiresIn: INVITE_EXPIRY }
@@ -44,13 +48,13 @@ router.post("/", authRequired, roleRequired(Role.ADMIN), async (req: Authenticat
   let emailSent = false;
   try {
     await sendEmail({
-      to: parsed.data.email,
+      to: email,
       subject: `You're invited: ${challenge.name}`,
       text: `You've been invited to join the StepSprint challenge "${challenge.name}".\n\nOpen this link to accept (expires in 7 days):\n${inviteUrl}\n\nIf you did not expect this, you can ignore this email.`,
     });
-    emailSent = Boolean(config.smtp);
+    emailSent = config.emailTransportConfigured;
   } catch (err) {
-    console.error("Invite email failed:", err);
+    logger.warn({ err, challengeId: challenge.id }, "Invite email failed");
   }
 
   res.json({ inviteUrl, expiresIn: INVITE_EXPIRY, emailSent });
@@ -78,9 +82,9 @@ router.get("/accept", async (req, res) => {
   }
 
   const user = await prisma.user.upsert({
-    where: { email: payload.email },
-    update: {},
-    create: { email: payload.email },
+    where: { email: normalizeEmail(payload.email) },
+    update: { emailVerified: true },
+    create: { email: normalizeEmail(payload.email), emailVerified: true },
   });
 
   await prisma.teamMember.upsert({
@@ -96,13 +100,12 @@ router.get("/accept", async (req, res) => {
     select: { name: true },
   });
 
-  const sessionToken = jwt.sign({ sub: user.id, role: user.role }, config.jwtSecret, { expiresIn: "30d" });
-  res.cookie(config.cookieName, sessionToken, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 1000 * 60 * 60 * 24 * 30,
-  });
+  const sessionToken = jwt.sign(
+    { sub: user.id, role: user.role, ver: user.tokenVersion },
+    config.jwtSecret,
+    { expiresIn: "30d" }
+  );
+  res.cookie(config.cookieName, sessionToken, sessionCookieOptions);
 
   res.json({
     user: { id: user.id, email: user.email, name: user.name, role: user.role },

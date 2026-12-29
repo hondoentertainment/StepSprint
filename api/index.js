@@ -9,10 +9,9 @@
 // regression that 404s on multi-segment paths in some configurations.
 //
 // Build pipeline (vercel.json):
-//   1. Swap to schema.postgresql.prisma + migrations_postgres
-//   2. cd server && npm ci && prisma generate && prisma migrate deploy
-//   3. tsc -> server/dist/*  (this file's import target)
-//   4. cd client && vite build
+//   1. cd server && prisma generate && prisma migrate deploy
+//   2. tsc -> server/dist/*  (this file's import target)
+//   3. cd client && vite build
 //
 // At runtime, Vercel's NFT (Node File Trace) follows this require() chain
 // into server/node_modules so Express, Prisma client, Sentry, etc. are

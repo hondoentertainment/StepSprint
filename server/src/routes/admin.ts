@@ -6,6 +6,8 @@ import { config } from "../config";
 import { sameMonthRange, toDateOnly, toJsDate, getIsoWeekRange } from "../utils/dates";
 import { AuthenticatedRequest, authRequired, roleRequired } from "../middleware/auth";
 import { Role, StepSubmissionSource } from "@prisma/client";
+import { toCsv } from "../utils/csv";
+import { normalizeEmail } from "../utils/email";
 
 const router = Router();
 
@@ -101,7 +103,7 @@ router.post("/challenges/:id/participants", async (req, res) => {
 
   const usersFromEmails = parsed.data.emails
     ? await Promise.all(
-        parsed.data.emails.map((email) =>
+        [...new Set(parsed.data.emails.map(normalizeEmail))].map((email) =>
           prisma.user.upsert({
             where: { email },
             update: {},
@@ -272,7 +274,7 @@ router.get("/submissions", async (req, res) => {
   }
   const submissions = await prisma.stepSubmission.findMany({
     where,
-    include: { user: true, challenge: true },
+    include: { user: { select: { id: true, email: true, name: true } }, challenge: true },
     orderBy: { date: "desc" },
     take: 200,
   });
@@ -366,20 +368,18 @@ router.get("/export/submissions", async (req, res) => {
     orderBy: { date: "desc" },
   });
   const rows = [
-    ["challenge", "email", "name", "date", "steps", "flagged"].join(","),
-    ...submissions.map((submission) =>
-      [
-        submission.challenge.name,
-        submission.user.email,
-        submission.user.name ?? "",
-        submission.date.toISOString().slice(0, 10),
-        submission.steps.toString(),
-        submission.isFlagged ? "yes" : "no",
-      ].join(",")
-    ),
+    ["challenge", "email", "name", "date", "steps", "flagged"],
+    ...submissions.map((submission) => [
+      submission.challenge.name,
+      submission.user.email,
+      submission.user.name ?? "",
+      DateTime.fromJSDate(submission.date, { zone: submission.challenge.timezone }).toFormat("yyyy-LL-dd"),
+      submission.steps,
+      submission.isFlagged ? "yes" : "no",
+    ]),
   ];
   res.header("Content-Type", "text/csv");
-  res.send(rows.join("\n"));
+  res.send(toCsv(rows));
 });
 
 router.get("/export/participation", async (req, res) => {
@@ -406,13 +406,11 @@ router.get("/export/participation", async (req, res) => {
   }));
   list.sort((a, b) => a.days - b.days);
   const rows = [
-    ["email", "name", "submissionDays", "status"].join(","),
-    ...list.map((r) =>
-      [r.email, r.name, String(r.days), r.days === 0 ? "inactive" : "active"].join(",")
-    ),
+    ["email", "name", "submissionDays", "status"],
+    ...list.map((r) => [r.email, r.name, r.days, r.days === 0 ? "inactive" : "active"]),
   ];
   res.header("Content-Type", "text/csv");
-  res.send(rows.join("\n"));
+  res.send(toCsv(rows));
 });
 
 router.get("/export/teams", async (req, res) => {
@@ -438,7 +436,7 @@ router.get("/export/teams", async (req, res) => {
     ),
   ];
   res.header("Content-Type", "text/csv");
-  res.send(rows.map((row) => row.join(",")).join("\n"));
+  res.send(toCsv(rows));
 });
 
 router.get("/export/weekly", async (req, res) => {
@@ -479,13 +477,13 @@ router.get("/export/weekly", async (req, res) => {
     totals.set(key, current);
   });
   const rows = [
-    ["email", "name", "steps"].join(","),
+    ["email", "name", "steps"],
     ...Array.from(totals.values())
       .sort((a, b) => b.steps - a.steps)
-      .map((row) => [row.email, row.name, row.steps.toString()].join(",")),
+      .map((row) => [row.email, row.name, row.steps]),
   ];
   res.header("Content-Type", "text/csv");
-  res.send(rows.join("\n"));
+  res.send(toCsv(rows));
 });
 
 /**

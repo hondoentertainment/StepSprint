@@ -111,4 +111,11 @@ describe("Admin activity grid", () => {
     const submitted = row!.cells.filter((c: { steps: number | null }) => c.steps !== null);
     expect(submitted.length).toBeGreaterThan(0);
   });
+
+  it("never sends password hashes with the submissions list", async () => {
+    const cookie = await adminCookie();
+    const res = await request(app).get("/api/admin/submissions").set("Cookie", cookie).expect(200);
+    expect(res.body.submissions.length).toBeGreaterThan(0);
+    expect(JSON.stringify(res.body)).not.toContain("passwordHash");
+  });
 });

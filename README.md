@@ -64,9 +64,8 @@ The test suite will start both client and server automatically. Tests use `user1
 
 ## Database configuration
 
-- The active development database is **SQLite**, wired up via `@prisma/adapter-better-sqlite3`. The schema lives in `prisma/schema.prisma` and the default `DATABASE_URL` in `.env.example` is `file:./dev.db`.
-- `prisma/schema.postgresql.prisma` is the **planned production schema** for when StepSprint migrates to PostgreSQL. It is kept in the repo intentionally; do not delete it.
-- When modifying models, update **both** `prisma/schema.prisma` and `prisma/schema.postgresql.prisma` so the two stay in sync. This keeps the future Postgres migration a straightforward swap.
+- Development, tests and production all use **PostgreSQL**. `docker compose up -d` starts one locally; set `DATABASE_URL` as in `.env.example`.
+- The schema is `server/prisma/schema.prisma` and its migrations are in `server/prisma/migrations`. After changing a model, run `npm run db:migrate` in `server/`. CI applies the migrations to an empty database and fails if they do not add up to the schema.
 
 ## Notes
 

@@ -22,32 +22,6 @@ export function isCsrfValid(
 }
 
 /**
- * Sets a non-httpOnly CSRF cookie on every response that doesn't already have
- * one. Browser JS reads the cookie and echoes it back as a header on mutating
- * requests; the server then validates header === cookie. This is the standard
- * double-submit cookie pattern and defends against cross-origin form posts.
- *
- * No-op in test mode so supertest suites can run without cookie plumbing.
- */
-export function csrfCookieMiddleware(
-  req: Request,
-  res: Response,
-  next: NextFunction
-): void {
-  if (isTest) { next(); return; }
-  if (!req.cookies[CSRF_COOKIE]) {
-    const token = crypto.randomBytes(32).toString("hex");
-    res.cookie(CSRF_COOKIE, token, {
-      httpOnly: false,
-      sameSite: "strict",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-    });
-  }
-  next();
-}
-
-/**
  * GET endpoint that hands the client a CSRF token and (outside tests) sets the
  * matching double-submit cookie. Reuses an existing cookie token if present so
  * repeated calls stay stable within a session.
@@ -76,6 +50,9 @@ export function csrfProtection(
   next: NextFunction
 ): void {
   if (isTest || SAFE_METHODS.has(req.method)) { next(); return; }
+  // Browsers never attach a bearer token by themselves, and authRequired reads
+  // it before the cookie, so these requests cannot be forged from another site.
+  if (req.headers.authorization?.startsWith("Bearer ")) { next(); return; }
   const cookieToken = req.cookies[CSRF_COOKIE] as string | undefined;
   const headerToken = req.headers[CSRF_HEADER];
   if (!isCsrfValid(cookieToken, headerToken)) {

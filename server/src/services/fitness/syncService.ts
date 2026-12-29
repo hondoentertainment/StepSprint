@@ -1,3 +1,4 @@
+import { logger } from "../../logger";
 import { DateTime } from "luxon";
 import { FitnessProvider, StepSubmissionSource } from "@prisma/client";
 import { prisma } from "../../prisma";
@@ -150,7 +151,7 @@ export async function syncFitnessForUser(userId: string): Promise<{ daysWritten:
             });
             if (ok) daysWritten += 1;
           } catch (err) {
-            console.error(`Fitbit sync ${userId} ${dateIso}:`, err);
+            logger.error({ err, userId, dateIso }, "Fitbit sync failed");
           }
         }
       } else if (conn.provider === FitnessProvider.GOOGLE_FIT) {
@@ -182,7 +183,7 @@ export async function syncFitnessForUser(userId: string): Promise<{ daysWritten:
             if (ok) daysWritten += 1;
           }
         } catch (err) {
-          console.error(`Google Fit sync ${userId}:`, err);
+          logger.error({ err, userId }, "Google Fit sync failed");
         }
       }
     }
@@ -198,6 +199,6 @@ export async function syncAllFitnessConnections(): Promise<void> {
   for (const r of rows) {
     if (seen.has(r.userId)) continue;
     seen.add(r.userId);
-    await syncFitnessForUser(r.userId).catch((err) => console.error("Fitness sync user failed:", r.userId, err));
+    await syncFitnessForUser(r.userId).catch((err) => logger.error({ err, userId: r.userId }, "Fitness sync failed"));
   }
 }
