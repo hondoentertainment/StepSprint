@@ -21,7 +21,10 @@ export async function healthHandler(_req: Request, res: Response): Promise<void>
     db: database === "ok" ? "up" : "down",
     uptimeSeconds,
     commit: config.commitSha,
-    release: config.commitSha ?? null,
+    release: config.deploymentRelease ?? null,
+    ...(config.nodeEnv === "production" && {
+      transactionalEmail: config.emailTransportConfigured ? "configured" : "allow_without_flag",
+    }),
   };
 
   if (database !== "ok") {

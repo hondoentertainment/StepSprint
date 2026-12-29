@@ -512,10 +512,12 @@ router.delete(
       return;
     }
 
-    // Cascade: TeamMember, StepSubmission, IntegrationToken, OAuthConnection,
-    // PushSubscription are ON DELETE CASCADE. AuditLog actor is SET NULL.
-    // PasswordResetToken and EmailVerificationToken are RESTRICT, so delete first.
+    // The database refuses to delete a user who still has these rows. Tokens,
+    // connections and push subscriptions cascade, and the audit log keeps its
+    // entries without the name.
     await prisma.$transaction([
+      prisma.stepSubmission.deleteMany({ where: { userId: user.id } }),
+      prisma.teamMember.deleteMany({ where: { userId: user.id } }),
       prisma.passwordResetToken.deleteMany({ where: { userId: user.id } }),
       prisma.emailVerificationToken.deleteMany({ where: { userId: user.id } }),
       prisma.notificationPreference.deleteMany({ where: { userId: user.id } }),

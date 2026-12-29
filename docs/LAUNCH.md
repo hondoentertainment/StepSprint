@@ -100,10 +100,9 @@ npx vercel deploy --prod --yes
 The build runs `scripts/vercel-build.mjs`:
 
 1. Aliases `POSTGRES_PRISMA_URL` → `DATABASE_URL`, `POSTGRES_URL_NON_POOLING` → `DIRECT_URL`.
-2. Swaps to `schema.postgresql.prisma` + `migrations_postgres/`.
-3. `prisma generate` → `prisma migrate deploy`.
-4. `tsc` for the server (`server/dist/app.js` is what the Function imports).
-5. `vite build` for the SPA (PWA service worker emitted).
+2. `prisma generate` → `prisma migrate deploy`.
+3. `tsc` for the server (`server/dist/app.js` is what the Function imports).
+4. `vite build` for the SPA (PWA service worker emitted).
 
 Then, from your machine:
 

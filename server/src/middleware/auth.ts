@@ -51,7 +51,7 @@ export async function authRequired(
       return;
     }
     // Reject tokens issued before the last logout or password change.
-    if (typeof payload.ver === "number" && payload.ver !== user.tokenVersion) {
+    if (payload.ver !== user.tokenVersion) {
       res.status(401).json({ error: "Session expired" });
       return;
     }

@@ -187,4 +187,22 @@ describe("hourlyReminderSweep", () => {
 
     expect(mockSendPush).not.toHaveBeenCalled();
   });
+
+  it("contacts streak-only users only when they logged steps yesterday", async () => {
+    mockIsPushEnabled.mockReturnValue(true);
+    const pref = {
+      ...buildPref({ pushSubscriptions: [defaultSub], memberships: [{ challenge: activeChallenge }] }),
+      dailyReminder: false,
+      streakAtRiskReminder: true,
+    };
+    mockFindMany.mockResolvedValue([pref] as never);
+
+    await hourlyReminderSweep();
+    expect(mockSendPush).not.toHaveBeenCalled();
+
+    // Nothing today, a submission yesterday.
+    mockFindFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "s1" } as never);
+    await hourlyReminderSweep();
+    expect(mockSendPush).toHaveBeenCalledTimes(1);
+  });
 });

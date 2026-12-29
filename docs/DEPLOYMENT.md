@@ -7,7 +7,7 @@ StepSprint runs as a single Vercel project (SPA + serverless API on the same ori
 | Component | Where | URL |
 |-----------|-------|-----|
 | React SPA (client) | Vercel static + PWA | `https://stepsprint.vercel.app` |
-| Express API (server) | Vercel Function (`api/[...all].js`) | `https://stepsprint.vercel.app/api/*` |
+| Express API (server) | Vercel Function (`api/index.js`) | `https://stepsprint.vercel.app/api/*` |
 | Postgres | Vercel Marketplace (Neon) | wired via `DATABASE_URL` + `DIRECT_URL` |
 | Hourly reminders | **Vercel Cron** → `GET /api/cron/reminder-sweep` | `vercel.json` `crons` |
 
@@ -29,7 +29,7 @@ Participants connect devices from the SPA **Devices** page:
 
 ## Quick deploy (Vercel — one project)
 
-The whole app deploys as one Vercel project: the SPA, the Express API as a Function (`api/[...all].js`), and the hourly reminder via Vercel Cron.
+The whole app deploys as one Vercel project: the SPA, the Express API as a Function (`api/index.js`), and the hourly reminder via Vercel Cron.
 
 ### 1 — Provision Postgres (one-time)
 
@@ -69,10 +69,9 @@ In Vercel dashboard → project → **Settings** → **Environment Variables**:
 
 1. `installCommand` — `npm ci` at root + `server/` + `client/`.
 2. `buildCommand` —
-   1. `node scripts/switch-to-postgres-schema.mjs` (swap to `schema.postgresql.prisma` + `migrations_postgres/`).
-   2. `cd server && npx prisma generate && npx prisma migrate deploy && npm run build` (compile server TS → `server/dist`; this is what `api/[...all].js` requires).
-   3. `cd client && npm run build` (Vite + PWA service worker).
-3. `functions` — `api/[...all].js` runs as a Node serverless function (mem 1024MB, 30s timeout).
+   1. `cd server && npx prisma generate && npx prisma migrate deploy && npm run build` (compile server TS → `server/dist`; this is what `api/index.js` requires).
+   2. `cd client && npm run build` (Vite + PWA service worker).
+3. `functions` — `api/index.js` runs as a Node serverless function (mem 1024MB, 30s timeout).
 4. `crons` — `GET /api/cron/reminder-sweep` every hour.
 5. `rewrites` — non-`/api/*` paths fall back to `index.html` (SPA).
 6. `headers` — CSP / X-Frame-Options / Referrer-Policy.
@@ -102,7 +101,7 @@ API_BASE_URL=https://<your-vercel-host> npm run check:api
 
 ## Local development (Postgres parity)
 
-Default development uses SQLite (`DATABASE_URL` with a `file:` URL). For Postgres parity, point `DATABASE_URL` at a Neon dev branch from the Vercel Marketplace, or at a local instance. From the repo root, **`docker-compose.yml`** can supply local Postgres (`docker compose up -d`); then run migrations from `server/` against **`server/prisma/schema.postgresql.prisma`** (production uses `migrations_postgres/` via `scripts/switch-to-postgres-schema.mjs` — mirror that workflow when validating Postgres locally).
+For development, point `DATABASE_URL` at a Neon dev branch from the Vercel Marketplace, or at a local instance. From the repo root, **`docker-compose.yml`** can supply local Postgres (`docker compose up -d`); then run migrations from `server/` against **`server/prisma/schema.postgresql.prisma`** (production uses `migrations_postgres/` via `scripts/switch-to-postgres-schema.mjs` — mirror that workflow when validating Postgres locally).
 
 ---
 
@@ -237,7 +236,8 @@ git clone <repo>
 cd StepSprint
 npm install          # installs root + both workspaces
 
-# Database setup — SQLite (default)
+# Database setup (PostgreSQL)
+docker compose up -d
 cd server
 cp ../.env.example .env   # edit JWT_SECRET at minimum (+ API_PUBLIC_ORIGIN if testing OAuth locally without proxy)
 npm run db:migrate
@@ -247,39 +247,6 @@ npm run db:seed
 cd ..
 npm run dev          # server :3001, client :5173
 ```
-
-### Postgres parity (recommended before risky migrations)
-
-Matches production (`schema.postgresql.prisma` + `migrations_postgres/`). From the **repo root**:
-
-1. Start local Postgres:
-
-   ```bash
-   docker compose up -d
-   ```
-
-2. Switch the Prisma layout to PostgreSQL files (cross-platform):
-
-   ```bash
-   npm run postgres:parity
-   ```
-
-3. In `server/.env` set:
-
-   ```bash
-   DATABASE_URL="postgresql://stepsprint:stepsprint@localhost:5432/stepsprint"
-   ```
-
-4. Apply migrations and seed:
-
-   ```bash
-   cd server
-   npx prisma generate
-   npx prisma migrate deploy
-   npx prisma db seed
-   ```
-
-To go back to SQLite for daily dev, restore `server/prisma/schema.prisma` and `server/prisma/migrations/` from Git (`git checkout -- server/prisma/schema.prisma server/prisma/migrations` — or re-clone a clean tree).
 
 ---
 
@@ -295,7 +262,7 @@ After `RESEND_API_KEY` and `SMTP_FROM` are set on the API:
 
 Record success in your release notes or ops log.
 
-### Default seed users (local SQLite)
+### Default seed users (local)
 
 - Admin: `admin@stepsprint.local`
 - Participants: `user1@stepsprint.local` … `user12@stepsprint.local`
@@ -306,9 +273,8 @@ Password for all seeded users: `password123`. All have `emailVerified: true` so 
 
 ## Architecture notes
 
-- **Dev DB**: SQLite via `@prisma/adapter-better-sqlite3` (auto-detected when `DATABASE_URL` starts with `file:`). The adapter is lazy-loaded so production Vercel bundles don't include the native `better-sqlite3` binding.
-- **Prod DB**: PostgreSQL. `scripts/vercel-build.mjs` swaps the Postgres schema and migrations into place, then runs `prisma migrate deploy`. Safe on re-deploy — only pending migrations are applied. A failed migration fails the deploy.
-- **API runtime**: A single Vercel Function (`api/[...all].js`) wraps the compiled Express app (`server/dist/app.js`). It cold-starts in ~1–2 s with the Prisma client and reuses the warm instance across requests (Fluid Compute).
+- **Database**: PostgreSQL everywhere. `scripts/vercel-build.mjs` runs `prisma migrate deploy`. Safe on re-deploy — only pending migrations are applied. A failed migration fails the deploy.
+- **API runtime**: A single Vercel Function (`api/index.js`) wraps the compiled Express app (`server/dist/app.js`). It cold-starts in ~1–2 s with the Prisma client and reuses the warm instance across requests (Fluid Compute).
 - **Reminders**: Vercel Cron pings `GET /api/cron/reminder-sweep` hourly. The in-process scheduler is a no-op when `VERCEL=1`, so duplicate sweeps are impossible across cold-started function instances.
 - **Email verification**: new self-registered users must verify their email before logging in. Admin-added participants and invite-accepted users are pre-verified (the invite itself is the trust signal).
 - **JWT revocation**: each user has a `tokenVersion` counter embedded in their JWT. Logout, password change, and password reset all increment it, immediately invalidating all outstanding tokens on other devices.

@@ -12,12 +12,11 @@
 //          pooled URL (POSTGRES_PRISMA_URL).
 //      We swap DATABASE_URL between the two for the migrate step here, then
 //      restore it; Vercel's auto-injected env vars handle the runtime side.
-//   2. Swap server/prisma to the PostgreSQL schema + migrations_postgres.
-//   3. cd server && prisma generate.
-//   4. cd server && prisma migrate deploy   (skipped if DATABASE_URL is unset
+//   2. cd server && prisma generate.
+//   3. cd server && prisma migrate deploy   (skipped if DATABASE_URL is unset
 //      or points at SQLite — first-deploy convenience before the DB is wired).
-//   5. cd server && tsc → server/dist/* (the file api/[...all].js requires).
-//   6. cd client && vite build (PWA + assets).
+//   4. cd server && tsc → server/dist/* (the file api/index.js requires).
+//   5. cd client && vite build (PWA + assets).
 //
 // Run: `node scripts/vercel-build.mjs` (configured as `buildCommand` in vercel.json).
 
@@ -48,17 +47,19 @@ function run(label, command, cwd) {
   execSync(command, { cwd, stdio: "inherit", shell: true });
 }
 
-run(
-  "Swap to PostgreSQL Prisma schema + migrations",
-  "node scripts/switch-to-postgres-schema.mjs",
-  repoRoot
-);
-
 run("Generate Prisma client", "npx prisma generate", serverDir);
 
 const dbUrl = process.env.DATABASE_URL ?? "";
 const canMigrate = dbUrl.length > 0 && !dbUrl.startsWith("file:");
-if (canMigrate) {
+// Previews often share the production database, so an unmerged branch must not
+// change it. Set MIGRATE_ON_PREVIEW=true if previews have a database of their own.
+const isPreview =
+  Boolean(process.env.VERCEL_ENV) &&
+  process.env.VERCEL_ENV !== "production" &&
+  process.env.MIGRATE_ON_PREVIEW !== "true";
+if (isPreview) {
+  console.log("[vercel-build] Preview build: leaving the database as it is.");
+} else if (canMigrate) {
   // Run `prisma migrate deploy` with the NON-pooled URL: pgbouncer transaction
   // mode is incompatible with Prisma Migrate's advisory locks and DDL. After
   // migrations finish we restore the pooled URL so anything else in the build

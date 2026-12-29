@@ -8,7 +8,7 @@ Single place to see **where we are**, **what ships next**, and **longer bets**. 
 
 The PRD **core product** is implemented: auth, challenges, teams, submissions, leaderboards, admin moderation and analytics, exports, invites, fitness integrations (Shortcuts + OAuth providers when configured), reminders (email / Web Push when configured), security baseline (CSRF, CSP, rate limits), tests, OpenAPI, i18n (`en` + `es`), and Postgres-ready schema with CI parity.
 
-**Ongoing expectation:** keep `server/prisma/schema.prisma` and `schema.postgresql.prisma` in sync; keep CI green (unit, Postgres parity, client, smoke, E2E).
+**Ongoing expectation:** keep CI green (unit, Postgres parity, client, smoke, E2E).
 
 ---
 
@@ -23,14 +23,13 @@ The PRD **core product** is implemented: auth, challenges, teams, submissions, l
 | Single-Vercel deploy shape | [`api/[...all].js`](../api/%5B...all%5D.js) wraps Express; [`vercel.json`](../vercel.json) crons + function config + same-origin CSP |
 | Vercel build orchestrator | [`scripts/vercel-build.mjs`](../scripts/vercel-build.mjs) — Postgres schema swap, `prisma generate` + `migrate deploy`, server `tsc`, `vite build` |
 | PostgreSQL schema + migrations + CI parity | `server-test-postgres` job; `binaryTargets = ["native", "rhel-openssl-3.0.x"]` for Vercel runtime |
-| Bundle hygiene | `prismaClientFactory.ts` lazy-loads `@prisma/adapter-better-sqlite3` so the native binding stays out of the Vercel function bundle |
 | Health endpoint | `GET /api/health` returns `release` + `transactionalEmail`; `npm run check:api -- <url> --strict` is a launch gate |
-| Node 20 alignment | [`.nvmrc`](../.nvmrc), root `engines`; CI uses `node-version-file: .nvmrc` |
+| Node 22 alignment | [`.nvmrc`](../.nvmrc), root `engines`; CI uses `node-version-file: .nvmrc` |
 | Same-origin defaults | `APP_ORIGIN`, optional `APP_ORIGIN_ALLOWLIST`, opt-in `APP_ALLOW_VERCEL_PREVIEW_ORIGINS` for staging |
 | Reminder cron contract | `GET/POST /api/cron/reminder-sweep`, Vercel Cron entry in `vercel.json`; in-process scheduler auto-disabled when `VERCEL=1`; legacy `scripts/curl-reminder-sweep.sh` kept for non-Vercel hosts |
-| Local Postgres DX | `docker-compose.yml`, `npm run postgres:parity` |
+| Local Postgres DX | `docker-compose.yml` |
 | Backup drill doc | [BACKUP_DRILL.md](BACKUP_DRILL.md) |
-| CI gates | server-test (SQLite), server-test-postgres, client lint/test/build, smoke (server + **`node scripts/check-api-health.mjs`**), Playwright E2E (desktop Chrome) |
+| CI gates | server-test (Postgres), client lint/test/build, smoke (server + **`node scripts/check-api-health.mjs`**), Playwright E2E (desktop Chrome) |
 | Prod env validation | Strict startup (Postgres, origins, JWT length, email + `SMTP_FROM`); `/api/health` exposes `transactionalEmail` in production |
 
 ### Operator actions (hosting / secrets)
@@ -56,7 +55,6 @@ The PRD **core product** is implemented: auth, challenges, teams, submissions, l
 | Data & ops | Backup restore drills; tune rate limits if abused; log/metric review |
 | Analytics | Stable PostHog event names; dashboards for funnel and retention; optional **churn forecasting** beyond current re-engagement count ([PRD.md](PRD.md)) |
 | i18n | Add locales by extending `client/src/i18n`; sweep any remaining hardcoded copy |
-| DX | Postgres parity: [DEPLOYMENT.md](DEPLOYMENT.md) local section + `npm run postgres:parity` |
 
 ---
 

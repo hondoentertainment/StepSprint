@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   server-test-postgres:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       JWT_SECRET: test-jwt-secret-ci-stepsprint-minimum-32-chars
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/stepsprint?schema=public
@@ -42,11 +42,14 @@ jobs:
         working-directory: server
         run: npm ci
 
-      - name: Generate Prisma client and sync schema
+      # The same migrations production runs, then a check that they add up to
+      # the schema the code is compiled against.
+      - name: Generate Prisma client and apply migrations
         working-directory: server
         run: |
           npx prisma generate
-          npx prisma db push --accept-data-loss
+          npx prisma migrate deploy
+          npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
 
       - name: Seed database
         working-directory: server
@@ -57,7 +60,7 @@ jobs:
         run: npm run test:run
 
   client-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       # Same-origin Vercel: SPA defaults to relative /api at runtime. Set
       # VITE_API_URL only if you intentionally split the API onto a different
@@ -90,7 +93,7 @@ jobs:
 
   e2e:
     needs: [server-test-postgres, client-test]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       JWT_SECRET: test-jwt-secret-ci-stepsprint-minimum-32-chars
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/stepsprint?schema=public
@@ -125,7 +128,7 @@ jobs:
         run: |
           npm ci
           npx prisma generate
-          npx prisma db push --accept-data-loss
+          npx prisma migrate deploy
           npx prisma db seed
 
       - name: Client install and Playwright (Chromium)
@@ -154,7 +157,7 @@ jobs:
 
   smoke-test:
     needs: [server-test-postgres, client-test]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       JWT_SECRET: test-jwt-secret-ci-stepsprint-minimum-32-chars
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/stepsprint?schema=public
@@ -195,7 +198,7 @@ jobs:
       - name: Sync database schema
         working-directory: server
         run: |
-          npx prisma db push --accept-data-loss
+          npx prisma migrate deploy
 
       - name: Build server
         working-directory: server
@@ -231,6 +234,13 @@ jobs:
           node scripts/check-api-health.mjs "http://127.0.0.1:3001"
           kill "$SERVER_PID"
           wait "$SERVER_PID" 2>/dev/null || true
+      # Loads the serverless entry the way Vercel does, in production mode.
+      - name: Vercel function answers with production settings
+        env:
+          NODE_ENV: production
+          APP_ORIGIN: https://stepsprint.example.com
+          ALLOW_PRODUCTION_WITHOUT_EMAIL: "true"
+        run: node scripts/check-vercel-function.mjs
       - name: Verify Vercel output path
         run: |
           test -f client/dist/index.html
