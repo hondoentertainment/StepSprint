@@ -475,6 +475,21 @@
       "selectChallenge": "Select a challenge first."
     }
   },
+  "journey": {
+    "routes": {
+      "westHighlandWay": "Walk the West Highland Way",
+      "caminoFrances": "Walk the Camino de Santiago",
+      "viaFrancigena": "Walk the Via Francigena"
+    },
+    "route": "{{start}} to {{end}}, about {{km}} km. Every step your team logs moves it along.",
+    "next": "Next stop: {{stop}}, {{km}} km away.",
+    "stepsLeft": "That is {{steps}} steps between you.",
+    "arrival": "At this pace your team reaches {{end}} on {{date}}.",
+    "arrived": "Your team has reached {{end}}!",
+    "leaving": "{{km}} km, on the way from {{stop}}",
+    "passed": "{{km}} km, reached {{stop}}",
+    "note": "Distances are approximate and count 1,300 steps as a kilometre."
+  },
   "teamStandings": {
     "title": "Team Leaderboard",
     "loading": "Loading team standings…",

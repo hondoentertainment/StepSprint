@@ -94,7 +94,7 @@ function AuthenticatedAppRoutes({
             />
           }
         />
-        <Route path="teams" element={<TeamStandings challengeId={selectedChallengeId} user={user} />} />
+        <Route path="teams" element={<TeamStandings challengeId={selectedChallengeId} challenge={selectedChallenge} user={user} />} />
         <Route
           path="admin"
           element={

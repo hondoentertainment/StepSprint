@@ -475,6 +475,21 @@
       "selectChallenge": "Selecciona un reto primero."
     }
   },
+  "journey": {
+    "routes": {
+      "westHighlandWay": "Recorred el West Highland Way",
+      "caminoFrances": "Recorred el Camino de Santiago",
+      "viaFrancigena": "Recorred la Vía Francígena"
+    },
+    "route": "De {{start}} a {{end}}, unos {{km}} km. Cada paso que registra tu equipo lo hace avanzar.",
+    "next": "Próxima parada: {{stop}}, a {{km}} km.",
+    "stepsLeft": "Son {{steps}} pasos entre todos.",
+    "arrival": "A este ritmo tu equipo llega a {{end}} el {{date}}.",
+    "arrived": "¡Tu equipo ha llegado a {{end}}!",
+    "leaving": "{{km}} km, de camino desde {{stop}}",
+    "passed": "{{km}} km, ya en {{stop}}",
+    "note": "Las distancias son aproximadas: 1300 pasos equivalen a un kilómetro."
+  },
   "teamStandings": {
     "title": "Clasificación por equipos",
     "loading": "Cargando clasificación…",

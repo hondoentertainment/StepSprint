@@ -3,16 +3,18 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import { getErrorMessage } from "../api";
-import type { TeamEntry } from "../types";
+import { TeamJourney } from "./TeamJourney";
+import type { Challenge, TeamEntry } from "../types";
 import type { Summary } from "../types";
 import type { User } from "../types";
 
 type Props = {
   challengeId: string;
+  challenge?: Challenge | null;
   user?: User | null;
 };
 
-export function TeamStandings({ challengeId, user }: Props) {
+export function TeamStandings({ challengeId, challenge, user }: Props) {
   const { t, i18n } = useTranslation();
   const numberLocale = i18n.resolvedLanguage ?? undefined;
   const [teams, setTeams] = useState<TeamEntry[]>([]);
@@ -100,6 +102,8 @@ export function TeamStandings({ challengeId, user }: Props) {
           </Link>
         </div>
       ) : (
+        <>
+        {challenge && <TeamJourney challenge={challenge} teams={teams} userTeamName={userTeamName} />}
         <div className="list">
           {teams.map((entry, index) => (
             <div
@@ -122,6 +126,7 @@ export function TeamStandings({ challengeId, user }: Props) {
             </div>
           ))}
         </div>
+        </>
       )}
     </section>
   );

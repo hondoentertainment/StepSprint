@@ -1093,3 +1093,83 @@ textarea:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* Team journey */
+.journey {
+  margin-bottom: 1.5rem;
+  padding: 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.journey h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1.25rem;
+}
+
+.journey-route,
+.journey-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.journey-mine {
+  margin: 1rem 0 0;
+}
+
+.journey-mine strong {
+  color: var(--accent-hover);
+}
+
+.journey-teams {
+  list-style: none;
+  margin: 1.25rem 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.journey-team-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.15rem 1rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.journey-team-name {
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.journey-track {
+  position: relative;
+  height: 8px;
+  margin-top: 0.45rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-full);
+}
+
+.journey-walked {
+  height: 100%;
+  background: var(--text-secondary);
+  border-radius: inherit;
+}
+
+.journey-team-mine .journey-walked {
+  background: var(--accent-gradient);
+}
+
+.journey-stop {
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 14px;
+  background: var(--text-primary);
+  border-radius: 2px;
+  transform: translate(-100%, -50%);
+}
