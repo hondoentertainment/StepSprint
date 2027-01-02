@@ -52,4 +52,13 @@ test.describe("Accessibility smoke", () => {
     });
     await expectNoSeriousAxeViolations(page);
   });
+
+  test("/teams has no serious/critical axe violations", async ({ page }) => {
+    await loginAsSeededParticipant(page);
+    await page.goto("/teams");
+    await expect(page.getByRole("heading", { name: /Team Leaderboard/i })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expectNoSeriousAxeViolations(page);
+  });
 });
